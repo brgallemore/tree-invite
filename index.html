@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-00UmuebY2ua85t/vMHB6KfPOLD6owS5ayZKomaKqUqA='; style-src 'sha256-Lf8sGIWwrp4zWNGU/ZxPUM+b9n79bGLQJ1bp3ocM36Y='; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark">
+<title>Open Your Invite</title>
+<style>
+body{margin:0;background:#0c2a13;color:#e8f5e0;font:18px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:28px 20px 48px;box-sizing:border-box}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}h2{font-size:19px;margin:0 0 6px}p{margin:8px 0}
+[hidden]{display:none!important}
+.card{border:1px solid #2f6b34;border-radius:14px;background:#163d1d;padding:14px 16px;margin:16px 0}
+.warn{background:#3d2a12;border-color:#c9a227;color:#ffe9c7}
+.big{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;font:600 21px/1.3 system-ui,sans-serif;
+padding:18px;border-radius:14px;border:0;background:#7ddc3a;color:#0c2a13;margin:16px 0;cursor:pointer}
+.small{display:block;width:100%;box-sizing:border-box;font:600 19px/1.3 system-ui,sans-serif;min-height:56px;padding:12px 16px;margin:12px 0;border-radius:10px;border:1px solid #7ddc3a;background:#0c2a13;color:#e8f5e0;cursor:pointer}
+textarea{width:100%;box-sizing:border-box;min-height:130px;font:16px/1.4 system-ui,sans-serif;padding:10px;border-radius:10px;
+border:1px solid #7ddc3a;background:#0c2a13;color:#e8f5e0}
+a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.note{font-size:16px}
+</style></head><body><main>
+<h1>The Tree of Life</h1>
+<p id="lead">You were invited to a family app.</p>
+<noscript><p class="card warn">This page needs JavaScript to read your invite. Open it in Chrome.</p></noscript>
+<section id="device" class="card warn" hidden><h2 id="deviceTitle"></h2><p id="deviceText"></p></section>
+<section id="inapp" class="card warn" hidden><h2>First: Open This Page in Your Browser</h2>
+<p>You are inside a messaging app, which can block the button below. Tap the three dots at the top of the screen, then tap <b>Open in Browser</b> (it may say Open in Chrome).</p>
+<p>No such choice? Tap this, then paste it into Chrome:</p><button id="copyPage" class="small" type="button">Copy This Page's Link</button></section>
+<p><b>New phone?</b> Install the app file (TheTreeOfLife.apk) you were sent first.</p>
+<section id="paste" class="card" hidden><h2>Paste the Message You Were Sent</h2>
+<p>Press and hold the invite message, tap Copy, come back here and tap Paste. The whole message is fine.</p>
+<button id="pasteButton" class="big" type="button">Paste</button>
+<textarea id="message" aria-label="Paste the message you were sent" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the whole message here"></textarea>
+<p id="pasteNote" class="note" role="status" aria-live="polite"></p></section>
+<section id="ready" hidden><p id="readyText"><b>Your invite is ready.</b></p>
+<a id="open" class="big" rel="noreferrer">Open The Tree of Life</a>
+<p class="note">The app then shows the name of the PC you are joining. Tap Pair with This PC.</p>
+<button id="copyInvite" class="small" type="button">Copy Invite</button>
+<p class="note">Button did nothing? Tap Copy Invite, open Chrome and paste it at the top.</p>
+<button id="another" class="small" type="button">Use a Different Invite</button></section>
+<section id="missing" class="card warn" hidden><h2>The App Is Not Installed Yet</h2>
+<p>Install TheTreeOfLife.apk from the message you were sent, then come back and tap the button again.</p></section>
+<p class="note">Your invite stays on this phone. This page does not send or save it. It works once, so don't forward it.</p>
+</main><script>
+"use strict";
+(function(){
+var $=function(id){return document.getElementById(id)},payload="",ua=navigator.userAgent||"";
+if(window.top!==window.self){document.body.textContent="Open this page in its own window.";return}
+function bytes(s,n){return typeof s==="string"&&/^[A-Za-z0-9_-]+$/.test(s)&&s.length===Math.ceil(n*4/3)}
+function list(v,min,max){return Array.isArray(v)&&v.length>=min&&v.length<=max&&v.every(function(x){return typeof x==="string"&&x.length>0&&x.length<=260&&/^[\x21-\x7e]+$/.test(x)})}
+// At least as strict as the app's own invite reader. Returns the payload, or "" when anything is off.
+function check(p){
+ if(typeof p!=="string"||!/^[A-Za-z0-9_-]{100,2000}$/.test(p)||p.length%4===1)return "";
+ try{
+  var raw=atob(p.replace(/-/g,"+").replace(/_/g,"/")),b=new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
+  var j=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(b)),ok={v:1,pc:1,ep:1,id:1,k:1,lvl:1,name:1,rl:1,rs:1};
+  if(!j||typeof j!=="object"||Array.isArray(j)||!Object.keys(j).every(function(k){return ok[k]===1}))return "";
+  if(j.v!==1||!bytes(j.pc,32)||!bytes(j.id,16)||!bytes(j.k,32)||!list(j.ep,0,6))return "";
+  if(["full","family","kids","parts","read"].indexOf(j.lvl)<0||typeof j.name!=="string"||j.name.length>40)return "";
+  if(j.rl!==undefined&&!list(j.rl,0,3)||!j.ep.length&&!(j.rl&&j.rl.length))return "";
+  if(j.rs!==undefined&&!bytes(j.rs,32))return "";
+  return p;
+ }catch(e){return ""}
+}
+// Finds an invite anywhere in a pasted message: the treeoflife link itself, or a web link to a page like this one.
+function find(text){
+ var re=/(?:treeoflife:\/\/link\/v1\/|https:\/\/[^\s#]{1,300}#)([A-Za-z0-9_-]{100,2000})(?![A-Za-z0-9_-])/gi,m;
+ text=String(text||"").slice(0,20000);
+ while((m=re.exec(text)))if(check(m[1]))return m[1];
+ return "";
+}
+var android=/Android/i.test(ua),apple=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+var inapp=/FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Snapchat|; wv\)/i.test(ua);
+function show(){
+ $("paste").hidden=!!payload;$("ready").hidden=!payload;
+ if(!payload){$("open").removeAttribute("href");return}
+ $("open").href=android?"intent://link/v1/"+payload+"#Intent;scheme=treeoflife;package=com.brandonsai.treeoflife;S.browser_fallback_url="
+  +encodeURIComponent(location.origin+location.pathname+"#app=missing")+";end":"treeoflife://link/v1/"+payload;
+}
+function read(){
+ var h=location.hash.slice(1);
+ if(h==="app=missing"){$("missing").hidden=false;show();return}
+ $("missing").hidden=true;payload=check(h);
+ $("pasteNote").textContent=h&&!payload?"This link is cut off or damaged. Paste the whole message instead.":"";
+ show();
+}
+function take(t){
+ payload=find(t);
+ if(payload){$("message").value="";$("pasteNote").textContent="";show();$("open").focus();return}
+ $("pasteNote").textContent=t.trim()?"No invite found yet. Copy the whole message, including the long line that starts with treeoflife.":"";
+}
+$("message").addEventListener("input",function(){take($("message").value)});
+$("pasteButton").addEventListener("click",function(){
+ var fail=function(){$("message").focus();$("pasteNote").textContent="This browser needs you to paste by hand: press and hold in the box, then tap Paste."};
+ if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){if(t.trim())take(t);else{$("pasteNote").textContent="Nothing is copied yet. Press and hold the invite message and tap Copy first."}},fail);else fail();
+});
+$("another").addEventListener("click",function(){
+ payload="";$("missing").hidden=true;if(location.hash)history.replaceState(null,"",location.pathname);show();$("message").focus();
+});
+function copy(b,t){
+ var old=function(){var x=document.createElement("textarea"),ok=false;x.value=t;document.body.appendChild(x);x.select();try{ok=document.execCommand("copy")}catch(e){}x.remove();b.textContent=ok?"Copied":"Could Not Copy Here"};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){b.textContent="Copied"},old);else old();
+}
+var page=location.origin+location.pathname;
+$("copyPage").addEventListener("click",function(){copy($("copyPage"),payload?page+"#"+payload:page)});
+$("copyInvite").addEventListener("click",function(){copy($("copyInvite"),page+"#"+payload)});
+if(android)$("inapp").hidden=!inapp;
+else{$("device").hidden=false;$("deviceTitle").textContent="Open This on Your Android Phone";
+ $("deviceText").textContent=apple?"There is no iPhone or iPad app yet. Ask the person who invited you.":"This link opens the Android app. Open this page on the phone that has the app. To join a PC, ask for the PC link.";}
+window.addEventListener("hashchange",read);read();
+})();
+</script></body></html>
